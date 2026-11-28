@@ -25,6 +25,7 @@ export function parseRedisUrl(redisUrl: string): {
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['.env', '../../.env'],
       validate: validateEnv,
     }),
     DatabaseModule,

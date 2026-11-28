@@ -12,7 +12,7 @@ export type LlmFieldResult =
 export type LlmExtractionResult = Record<string, LlmFieldResult>;
 
 const RawFieldWireSchema = z
-  .object({
+  .strictObject({
     value: z
       .string()
       .nullable()
@@ -82,5 +82,5 @@ export function buildExtractionSchema(documentType: DocumentType) {
   for (const fieldDef of fields) {
     shape[fieldDef.field] = RawFieldWireSchema.describe(describeField(fieldDef));
   }
-  return z.object(shape);
+  return z.strictObject(shape);
 }

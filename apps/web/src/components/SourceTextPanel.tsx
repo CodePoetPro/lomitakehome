@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { FileText } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, FileText } from 'lucide-react';
 import type { ExtractedValueDto } from '@lomi/shared';
 import { formatFieldLabel, splitTextForHighlight } from '../lib/format';
 
@@ -19,6 +19,7 @@ export function SourceTextPanel({
   activeValue,
 }: SourceTextPanelProps) {
   const markRef = useRef<HTMLElement | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const segments = parsedText
     ? splitTextForHighlight(
@@ -34,43 +35,70 @@ export function SourceTextPanel({
     }
   }, [activeValue?.id, segments?.hasMatch]);
 
+  async function handleCopy() {
+    if (!parsedText) return;
+    try {
+      await navigator.clipboard.writeText(parsedText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard may be blocked in non-HTTPS contexts.
+    }
+  }
+
   return (
-    <section className="source-panel" aria-label="Source document text">
-      <div className="source-panel-header">
-        <div className="source-panel-title-group">
-          <FileText size={15} />
-          <h3>Source text (v{versionNumber})</h3>
+    <section className="paper-pane" aria-label="Source document text">
+      <div className="paper-toolbar">
+        <div className="paper-file-info">
+          <FileText size={14} />
+          <span className="paper-filename">{filename}</span>
+          <span className="paper-meta">
+            v{versionNumber}
+            {pageCount ? `, ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}` : ''}
+          </span>
         </div>
-        <span className="source-panel-meta">
-          {filename}
-          {pageCount ? ` (${pageCount} ${pageCount === 1 ? 'page' : 'pages'})` : ''}
-        </span>
+
+        {parsedText ? (
+          <button type="button" className="copy-btn" onClick={() => void handleCopy()}>
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? 'Copied' : 'Copy text'}
+          </button>
+        ) : null}
       </div>
 
-      {activeValue && segments?.hasMatch ? (
-        <div className="source-highlight-banner">
-          Highlighting evidence for <strong>{formatFieldLabel(activeValue.fieldKey)}</strong>
-        </div>
-      ) : (
-        <div className="source-highlight-banner source-highlight-banner-muted">
-          Click any extracted field quote to locate it in this version&apos;s text.
-        </div>
-      )}
-
-      <div className="source-text-body">
-        {!parsedText ? (
-          <p className="source-empty">Parsed text will appear once extraction begins.</p>
-        ) : segments?.hasMatch ? (
-          <pre className="source-pre">
-            {segments.before}
-            <mark ref={markRef} className="evidence-mark">
-              {segments.match}
-            </mark>
-            {segments.after}
-          </pre>
+      <div className={`paper-focus-bar ${segments?.hasMatch ? 'paper-focus-active' : ''}`}>
+        {activeValue && segments?.hasMatch ? (
+          <span>
+            Evidence located for <strong>{formatFieldLabel(activeValue.fieldKey)}</strong>
+          </span>
+        ) : activeValue && activeValue.value === null ? (
+          <span>
+            <strong>{formatFieldLabel(activeValue.fieldKey)}</strong> has no verified passage in
+            this version.
+          </span>
         ) : (
-          <pre className="source-pre">{parsedText}</pre>
+          <span>Select a field on the left to highlight its source passage.</span>
         )}
+      </div>
+
+      <div className="paper-scroll">
+        <div className="paper-sheet">
+          {!parsedText ? (
+            <p className="paper-empty">
+              Parsed text appears here as soon as the worker reads the PDF.
+            </p>
+          ) : segments?.hasMatch ? (
+            <pre className="paper-pre">
+              {segments.before}
+              <mark key={activeValue?.id} ref={markRef} className="proof-highlight">
+                {segments.match}
+              </mark>
+              {segments.after}
+            </pre>
+          ) : (
+            <pre className="paper-pre">{parsedText}</pre>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2, Upload } from 'lucide-react';
 import type { CreateReviewRequest, DocumentType } from '@lomi/shared';
 import { DocumentDetail } from './components/DocumentDetail';
 import { DocumentList } from './components/DocumentList';
@@ -95,26 +95,48 @@ export function App() {
     }
   }
 
+  const anyExtracting = documents.some((d) => isActiveExtractionStatus(d.status));
+  const totalPendingFields = documents.reduce(
+    (sum, d) => sum + (d.status === 'extracted' ? d.progress.pending : 0),
+    0,
+  );
+
   return (
-    <div className="app-frame">
+    <div className="shell">
       <header className="topbar">
-        <div className="topbar-brand">
-          <span className="brand-mark" aria-hidden="true">L</span>
-          <span className="brand-name">Lomi Document Review</span>
-        </div>
-        <div className="topbar-status">
-          {documents.some((d) => isActiveExtractionStatus(d.status)) ? (
-            <span className="live-indicator">
-              <Loader2 size={13} className="spin" />
-              Extraction running
+        <div className="topbar-left">
+          <div className="brand">
+            <span className="brand-seal" aria-hidden="true">
+              L
             </span>
-          ) : (
-            <span className="idle-indicator">All extractions settled</span>
-          )}
+            <span className="brand-title">Lomi Proof</span>
+          </div>
+          <span className="topbar-divider" aria-hidden="true" />
+          <span className="topbar-context">
+            {anyExtracting ? (
+              <span className="topbar-live">
+                <Loader2 size={13} className="spin" />
+                Extracting documents
+              </span>
+            ) : totalPendingFields > 0 ? (
+              <span>{totalPendingFields} pending fields across queue</span>
+            ) : (
+              <span>All extractions verified</span>
+            )}
+          </span>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => setUploadOpen(true)}
+        >
+          <Upload size={14} />
+          Upload PDF
+        </button>
       </header>
 
-      <div className="app-layout">
+      <div className="workspace">
         <DocumentList
           documents={documents}
           selectedId={activeDocumentId}
@@ -122,27 +144,26 @@ export function App() {
             setSelectedId(id);
             setViewedVersion(undefined);
           }}
-          onOpenUpload={() => setUploadOpen(true)}
           isLoading={listQuery.isLoading}
         />
 
-        <main className="main-pane">
+        <main className="workspace-main">
           {listQuery.isError ? (
-            <div className="center-state">
+            <div className="empty-screen">
               <AlertCircle size={20} />
               <p>Could not load documents: {listQuery.error.message}</p>
             </div>
           ) : !activeDocumentId ? (
-            <div className="center-state">
-              <p>Select a document on the left or upload a PDF to begin review.</p>
+            <div className="empty-screen">
+              <p>Select a document from the queue or upload a PDF to begin proofing.</p>
             </div>
           ) : detailQuery.isLoading ? (
-            <div className="center-state">
+            <div className="empty-screen">
               <Loader2 size={20} className="spin" />
-              <p>Loading document details...</p>
+              <p>Loading verification desk...</p>
             </div>
           ) : detailQuery.isError || !detailQuery.data ? (
-            <div className="center-state">
+            <div className="empty-screen">
               <AlertCircle size={20} />
               <p>
                 Could not load document:{' '}

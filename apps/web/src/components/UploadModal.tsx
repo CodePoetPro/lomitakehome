@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Loader2, Upload, X } from 'lucide-react';
+import { useState, type DragEvent, type FormEvent } from 'react';
+import { FileUp, Loader2, Upload, X } from 'lucide-react';
 import type { DocumentType } from '@lomi/shared';
 
 interface UploadModalProps {
@@ -8,6 +8,12 @@ interface UploadModalProps {
   onClose: () => void;
   onSubmit: (params: { type: DocumentType; title?: string; file: File }) => Promise<void>;
 }
+
+const DOC_TYPES: Array<{ value: DocumentType; label: string }> = [
+  { value: 'invoice', label: 'Invoice' },
+  { value: 'lease', label: 'Lease' },
+  { value: 'market_report', label: 'Market report' },
+];
 
 export function UploadModal({
   isOpen,
@@ -18,9 +24,20 @@ export function UploadModal({
   const [type, setType] = useState<DocumentType>('invoice');
   const [title, setTitle] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  function handleDrop(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setDragOver(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) {
+      setFile(dropped);
+      setError(null);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -40,10 +57,21 @@ export function UploadModal({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="upload-title">
-      <div className="modal-card">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-title"
+      onClick={() => !isSubmitting && onClose()}
+    >
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2 id="upload-title">Upload PDF document</h2>
+          <div>
+            <h2 id="upload-title">Upload PDF document</h2>
+            <p className="modal-subtitle">
+              Extraction runs asynchronously in the worker queue.
+            </p>
+          </div>
           <button
             type="button"
             className="icon-btn"
@@ -56,53 +84,84 @@ export function UploadModal({
         </div>
 
         <form className="modal-form" onSubmit={(e) => void handleSubmit(e)}>
-          <label className="field-label">
+          <div className="input-group">
             <span>Document type</span>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value as DocumentType)}
-              disabled={isSubmitting}
-            >
-              <option value="invoice">Invoice</option>
-              <option value="lease">Lease</option>
-              <option value="market_report">Market report</option>
-            </select>
-          </label>
+            <div className="type-segment" role="radiogroup" aria-label="Document type">
+              {DOC_TYPES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={type === option.value}
+                  className={`segment-btn ${type === option.value ? 'segment-btn-active' : ''}`}
+                  onClick={() => setType(option.value)}
+                  disabled={isSubmitting}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <label className="field-label">
+          <label className="input-group">
             <span>Title (optional)</span>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Defaults to PDF filename"
+              placeholder="Defaults to the PDF filename"
               disabled={isSubmitting}
             />
           </label>
 
-          <label className="field-label">
-            <span>PDF file</span>
+          <label
+            className={`dropzone ${dragOver ? 'dropzone-active' : ''} ${
+              file ? 'dropzone-filled' : ''
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+          >
             <input
               type="file"
               accept="application/pdf,.pdf"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="sr-only"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setError(null);
+              }}
               disabled={isSubmitting}
             />
+            <FileUp size={20} />
+            {file ? (
+              <div className="dropzone-text">
+                <strong>{file.name}</strong>
+                <span>{(file.size / 1024).toFixed(1)} KB (click to change)</span>
+              </div>
+            ) : (
+              <div className="dropzone-text">
+                <strong>Choose a PDF or drop it here</strong>
+                <span>Text-layer PDFs up to 20 MB</span>
+              </div>
+            )}
           </label>
 
-          {error ? <p className="form-error">{error}</p> : null}
+          {error ? <p className="field-error">{error}</p> : null}
 
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-outline"
               onClick={onClose}
               disabled={isSubmitting}
             >
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 size={15} className="spin" /> : <Upload size={15} />}
+              {isSubmitting ? <Loader2 size={14} className="spin" /> : <Upload size={14} />}
               Upload and extract
             </button>
           </div>

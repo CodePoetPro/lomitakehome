@@ -1,0 +1,28 @@
+{
+  "name": "lomi-document-extraction",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "pnpm --filter @lomi/backend test:integration",
+    "test:smoke": "pnpm --filter @lomi/backend test:smoke",
+    "dev": "turbo run dev --parallel",
+    "db:migrate": "pnpm --filter @lomi/backend db:migrate",
+    "db:seed": "pnpm --filter @lomi/backend db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "eslint": "^9.26.0",
+    "globals": "^16.1.0",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.32.1"
+  }
+}

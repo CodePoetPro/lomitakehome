@@ -31,6 +31,7 @@
     "@nestjs/typeorm": "^12.0.3",
     "ai": "^7.0.184",
     "bullmq": "^6.7.10",
+    "ioredis": "^6.1.0",
     "multer": "^2.0.0",
     "pg": "^8.20.0",
     "reflect-metadata": "^0.2.2",

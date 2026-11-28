@@ -43,6 +43,9 @@ services:
     restart: "no"
 
   backend-api:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
     image: lomi-backend:latest
     command: ["node", "dist/main.js"]
     environment:
@@ -68,6 +71,9 @@ services:
     restart: unless-stopped
 
   backend-worker:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
     image: lomi-backend:latest
     command: ["node", "dist/worker.js"]
     environment:

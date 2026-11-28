@@ -4,6 +4,7 @@ import baseConfig from './jest.config.mjs';
 const config = {
   ...baseConfig,
   roots: ['<rootDir>/test'],
+  setupFiles: ['<rootDir>/test/setup-env.mjs'],
   testMatch: ['**/*.int-spec.ts'],
   testTimeout: 30000,
 };
